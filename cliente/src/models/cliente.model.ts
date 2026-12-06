@@ -1,24 +1,24 @@
 import { DataTypes } from "sequelize";
-import { sequelize } from "../config/database.ts";
+import { sequelize } from "../config/database";
 
-export const Cliente = sequelize.define("Medico", {
+export const Cliente = sequelize.define("Cliente", {
     codigo: {
         type: DataTypes.INTEGER,
         primaryKey: true,
-        autoIncrement: true
+        autoIncrement: true,
     },
     nombre: {
-        type: DataTypes.STRING,
+        type: DataTypes.STRING(120),
+        allowNull: false,
+        validate: { notEmpty: true },
     },
-    direccion: {
-        type: DataTypes.STRING,
+    correo: {
+        type: DataTypes.STRING(254),
+        allowNull: false,
+        unique: true,
+        validate: { notEmpty: true, isEmail: true },
     },
-    telefono: {
-        type: DataTypes.STRING,
-    }
-}
-    , {
-        tableName: "medico",
-        timestamps: false
-    }
-);
+}, {
+    tableName: "clientes",
+    timestamps: false,
+});

@@ -1,48 +1,53 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply } from "fastify";
+import {
+    actualizarCliente, ClienteNoEncontradoError, CorreoDuplicadoError,
+    crearCliente, DatosClienteInvalidosError, eliminarCliente,
+    obtenerClienteId, obtenerClientes,
+} from "../controllers/cliente.controller";
 
-import { obtenerClientes, obtenerClienteId, actualizarCliente, crearCliente, eliminarCliente } from "../controllers/cliente.controller";
+const clienteBodySchema = {
+    type: "object",
+    additionalProperties: false,
+    required: ["nombre", "correo"],
+    properties: {
+        nombre: { type: "string", minLength: 1, maxLength: 120 },
+        correo: { type: "string", minLength: 3, maxLength: 254, format: "email" },
+    },
+} as const;
 
-export const clienteRouter = (app: FastifyInstance) => {
-    app.get("clientes", obtenerClientes);
-
-    app.get("/cliente/:id", async (req, res) => {
-        try {
-            const { id } = req.params as any;
-            return await obtenerClienteId(id);
-        } catch (error) {
-            console.log("Error al obtener todos los clientes");
-            res.code(400).send({ "mensaje": "Error en obtener clientes" });
-        }
-    });
-
-    app.post("/clientes", async (req, res) => {
-        try {
-            const cliente = req.params;
-            return await crearCliente(cliente);
-        } catch (error) {
-            console.log("Error al crear clientes");
-            res.code(400).send({ "mensaje": "Error al crear clientes" });
-        }
-    });
-
-    app.put("/cliente/:id", async (req, res) => {
-        try {
-            const { id } = req.params as any;
-            const cliente = req.body;
-            return await actualizarCliente(id, cliente);
-        } catch (error) {
-            console.log("Error al actualizar cliente");
-            res.code(400).send({ "mensaje": "Error en actualizar cliente" });
-        }
-    });
-
-    app.delete("/cliente/:id", async (req, res) => {
-        try {
-            const { id } = req.params as any;
-            return await eliminarCliente(id);
-        } catch (error) {
-            console.log("Error al eliminar cliente");
-            res.code(400).send({ "mensaje": "Error en eliminar cliente" });
-        }
-    });
+function responderError(error: unknown, reply: FastifyReply) {
+    if (error instanceof ClienteNoEncontradoError) return reply.code(404).send({ mensaje: error.message });
+    if (error instanceof CorreoDuplicadoError) return reply.code(409).send({ mensaje: error.message });
+    if (error instanceof DatosClienteInvalidosError) return reply.code(400).send({ mensaje: error.message });
+    throw error;
 }
+
+export const clienteRouter = async (app: FastifyInstance) => {
+    app.get("/clientes", async () => obtenerClientes());
+
+    app.get<{ Params: { codigo: string } }>("/clientes/:codigo", async (request, reply) => {
+        const codigo = Number(request.params.codigo);
+        if (!Number.isInteger(codigo) || codigo < 1) return reply.code(400).send({ mensaje: "Código inválido" });
+        try { return await obtenerClienteId(codigo); } catch (error) { return responderError(error, reply); }
+    });
+
+    app.post("/clientes", { schema: { body: clienteBodySchema } }, async (request, reply) => {
+        try { return reply.code(201).send(await crearCliente(request.body)); }
+        catch (error) { return responderError(error, reply); }
+    });
+
+    app.put<{ Params: { codigo: string } }>("/clientes/:codigo", { schema: { body: clienteBodySchema } }, async (request, reply) => {
+        const codigo = Number(request.params.codigo);
+        if (!Number.isInteger(codigo) || codigo < 1) return reply.code(400).send({ mensaje: "Código inválido" });
+        try { return await actualizarCliente(codigo, request.body); } catch (error) { return responderError(error, reply); }
+    });
+
+    app.delete<{ Params: { codigo: string } }>("/clientes/:codigo", async (request, reply) => {
+        const codigo = Number(request.params.codigo);
+        if (!Number.isInteger(codigo) || codigo < 1) return reply.code(400).send({ mensaje: "Código inválido" });
+        try {
+            await eliminarCliente(codigo);
+            return reply.code(204).send();
+        } catch (error) { return responderError(error, reply); }
+    });
+};

@@ -6,7 +6,7 @@ from schemas.producto import ProductoCreate, ProductoResponse
 from controllers import producto_controller
 
 router = APIRouter(
-    prefix="/producto",
+    prefix="/productos",
     tags=["productos"]
 )
 
@@ -18,7 +18,7 @@ def listar_productos(db : Session = Depends(obtener_db)):
 def buscar_producto(codigo: int, db: Session = Depends(obtener_db)):
     producto = producto_controller.obtener_productos_id(db, codigo)
     if not producto:
-        raise HTTPException(400, "Producto no encontrado")
+        raise HTTPException(404, "Producto no encontrado")
     return producto
 
 @router.post("", response_model=ProductoResponse)
@@ -31,6 +31,7 @@ def actualizar_producto(codigo: int, producto: ProductoCreate, db: Session = Dep
     if not producto_actualizado:
         raise HTTPException(404, detail="Producto no encontrado")
     return producto_actualizado
+
 
 @router.delete("/{codigo}")
 def eliminar_producto(codigo: int, db: Session = Depends(obtener_db)):

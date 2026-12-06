@@ -1,4 +1,4 @@
-import { Controller, Body, Get, Post, Put, Patch, Delete, Param } from '@nestjs/common';
+import { Controller, Body, Get, Post, Patch, Delete, Param } from '@nestjs/common';
 import { FacturaService } from './factura.service.js';
 
 @Controller('facturas')
@@ -16,14 +16,14 @@ export class FacturaController {
     }
 
     @Post()
-    crear(@Body() data: any) {
+    crear(@Body() data: unknown) {
         return this.facturaService.crear(data);
     }
 
     @Patch(':codigo')
     actualizar(
         @Param('codigo') codigo: string,
-        @Body() data: any
+        @Body() data: unknown
     ) {
         return this.facturaService.actualizar(codigo, data);
     }
@@ -37,7 +37,7 @@ export class FacturaController {
 
     @Post(':codigo/detalles')
     agregarDetalle(
-        @Param('codigo') codigo: string, @Body() data: any) {
+        @Param('codigo') codigo: string, @Body() data: unknown) {
         return this.facturaService.agregarDetalle(codigo, data);
     }
 
@@ -45,7 +45,7 @@ export class FacturaController {
     actualizarDetalle(
         @Param('codigo') codigo: string,
         @Param('codigoDetalle') codigoDetalle: string,
-        @Body() data: any
+        @Body() data: unknown
     ) {
         return this.facturaService.actualizarDetalle(codigo, Number(codigoDetalle), data);
     }
