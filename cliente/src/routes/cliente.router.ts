@@ -15,6 +15,50 @@ const clienteBodySchema = {
     },
 } as const;
 
+// Sequelize model instances serialize these declared attributes as plain JSON.
+// Additional properties stay allowed so the response serializer does not strip
+// valid model fields should the model gain attributes later.
+const clienteResponseSchema = {
+    type: "object",
+    additionalProperties: true,
+    required: ["codigo", "nombre", "correo"],
+    properties: {
+        codigo: { type: "integer", description: "Identificador autogenerado del cliente" },
+        nombre: { type: "string", maxLength: 120 },
+        correo: { type: "string", maxLength: 254, format: "email" },
+    },
+} as const;
+
+const errorResponseSchema = {
+    anyOf: [
+        {
+            type: "object",
+            required: ["mensaje"],
+            additionalProperties: true,
+            properties: { mensaje: { type: "string" } },
+        },
+        {
+            type: "object",
+            additionalProperties: true,
+            properties: {
+                statusCode: { type: "integer" },
+                error: { type: "string" },
+                message: { type: "string" },
+            },
+        },
+    ],
+} as const;
+
+const codigoParamsSchema = {
+    type: "object",
+    required: ["codigo"],
+    properties: {
+        codigo: { type: "string", description: "Código numérico del cliente" },
+    },
+} as const;
+
+const clienteTag = ["clientes"];
+
 function responderError(error: unknown, reply: FastifyReply) {
     if (error instanceof ClienteNoEncontradoError) return reply.code(404).send({ mensaje: error.message });
     if (error instanceof CorreoDuplicadoError) return reply.code(409).send({ mensaje: error.message });
@@ -23,26 +67,89 @@ function responderError(error: unknown, reply: FastifyReply) {
 }
 
 export const clienteRouter = async (app: FastifyInstance) => {
-    app.get("/clientes", async () => obtenerClientes());
+    app.get("/clientes", {
+        schema: {
+            summary: "Listar clientes",
+            description: "Devuelve todos los clientes registrados.",
+            tags: clienteTag,
+            response: {
+                200: {
+                    type: "array",
+                    items: clienteResponseSchema,
+                    description: "Lista de clientes",
+                },
+            },
+        },
+    }, async () => obtenerClientes());
 
-    app.get<{ Params: { codigo: string } }>("/clientes/:codigo", async (request, reply) => {
+    app.get<{ Params: { codigo: string } }>("/clientes/:codigo", {
+        schema: {
+            summary: "Consultar cliente",
+            description: "Busca un cliente mediante su código.",
+            tags: clienteTag,
+            params: codigoParamsSchema,
+            response: {
+                200: { ...clienteResponseSchema, description: "Cliente encontrado" },
+                400: { ...errorResponseSchema, description: "Código inválido" },
+                404: { ...errorResponseSchema, description: "Cliente no encontrado" },
+            },
+        },
+    }, async (request, reply) => {
         const codigo = Number(request.params.codigo);
         if (!Number.isInteger(codigo) || codigo < 1) return reply.code(400).send({ mensaje: "Código inválido" });
         try { return await obtenerClienteId(codigo); } catch (error) { return responderError(error, reply); }
     });
 
-    app.post("/clientes", { schema: { body: clienteBodySchema } }, async (request, reply) => {
+    app.post("/clientes", {
+        schema: {
+            summary: "Crear cliente",
+            description: "Registra un cliente nuevo.",
+            tags: clienteTag,
+            body: clienteBodySchema,
+            response: {
+                201: { ...clienteResponseSchema, description: "Cliente creado" },
+                400: { ...errorResponseSchema, description: "Cuerpo o datos inválidos" },
+                409: { ...errorResponseSchema, description: "El correo ya está registrado" },
+            },
+        },
+    }, async (request, reply) => {
         try { return reply.code(201).send(await crearCliente(request.body)); }
         catch (error) { return responderError(error, reply); }
     });
 
-    app.put<{ Params: { codigo: string } }>("/clientes/:codigo", { schema: { body: clienteBodySchema } }, async (request, reply) => {
+    app.put<{ Params: { codigo: string } }>("/clientes/:codigo", {
+        schema: {
+            summary: "Actualizar cliente",
+            description: "Actualiza el nombre y correo de un cliente existente.",
+            tags: clienteTag,
+            params: codigoParamsSchema,
+            body: clienteBodySchema,
+            response: {
+                200: { ...clienteResponseSchema, description: "Cliente actualizado" },
+                400: { ...errorResponseSchema, description: "Código, cuerpo o datos inválidos" },
+                404: { ...errorResponseSchema, description: "Cliente no encontrado" },
+                409: { ...errorResponseSchema, description: "El correo ya está registrado" },
+            },
+        },
+    }, async (request, reply) => {
         const codigo = Number(request.params.codigo);
         if (!Number.isInteger(codigo) || codigo < 1) return reply.code(400).send({ mensaje: "Código inválido" });
         try { return await actualizarCliente(codigo, request.body); } catch (error) { return responderError(error, reply); }
     });
 
-    app.delete<{ Params: { codigo: string } }>("/clientes/:codigo", async (request, reply) => {
+    app.delete<{ Params: { codigo: string } }>("/clientes/:codigo", {
+        schema: {
+            summary: "Eliminar cliente",
+            description: "Elimina un cliente existente.",
+            tags: clienteTag,
+            params: codigoParamsSchema,
+            response: {
+                204: { description: "Cliente eliminado; respuesta sin cuerpo" },
+                400: { ...errorResponseSchema, description: "Código inválido" },
+                404: { ...errorResponseSchema, description: "Cliente no encontrado" },
+            },
+        },
+    }, async (request, reply) => {
         const codigo = Number(request.params.codigo);
         if (!Number.isInteger(codigo) || codigo < 1) return reply.code(400).send({ mensaje: "Código inválido" });
         try {

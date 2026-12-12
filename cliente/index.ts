@@ -1,14 +1,8 @@
-import fastify from "fastify";
-import { clienteRouter } from "./src/routes/cliente.router";
+import { buildApp } from "./src/app";
 import { sequelize } from "./src/config/database";
 
 const PORT = Number(process.env.PORT) || 3001;
-
-const app = fastify({
-    logger: true
-});
-
-app.register(clienteRouter, { prefix: "/api" });
+const app = buildApp();
 
 const iniciar = async () => {
     try {
