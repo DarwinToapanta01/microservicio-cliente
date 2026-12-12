@@ -1,1 +1,2 @@
 !src/app.openapi.spec.ts
+!src/routes/cliente.router.test.ts

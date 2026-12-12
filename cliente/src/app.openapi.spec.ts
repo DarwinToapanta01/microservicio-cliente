@@ -28,6 +28,7 @@ describe("documentación OpenAPI de clientes", () => {
     expect(document.paths["/api/clientes"]).toHaveProperty("post");
     expect(document.paths["/api/clientes/{codigo}"]).toHaveProperty("get");
     expect(document.paths["/api/clientes/{codigo}"]).toHaveProperty("put");
+    expect(document.paths["/api/clientes/{codigo}"]).toHaveProperty("patch");
     expect(document.paths["/api/clientes/{codigo}"]).toHaveProperty("delete");
     expect(document.paths["/api/clientes"].get.responses).toHaveProperty("200");
     expect(document.paths["/api/clientes"].post.requestBody.content["application/json"].schema.required)
@@ -37,6 +38,14 @@ describe("documentación OpenAPI de clientes", () => {
       expect.objectContaining({ name: "codigo", in: "path", required: true }),
     );
     expect(document.paths["/api/clientes/{codigo}"].put.responses).toHaveProperty("409");
+    expect(document.paths["/api/clientes/{codigo}"].patch.requestBody.content["application/json"].schema.minProperties)
+      .toBe(1);
+    expect(document.paths["/api/clientes/{codigo}"].patch.responses).toMatchObject({
+      "200": expect.any(Object),
+      "400": expect.any(Object),
+      "404": expect.any(Object),
+      "409": expect.any(Object),
+    });
     expect(document.paths["/api/clientes/{codigo}"].delete.responses).toHaveProperty("204");
   });
 

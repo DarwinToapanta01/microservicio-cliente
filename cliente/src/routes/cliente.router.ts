@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import {
-    actualizarCliente, ClienteNoEncontradoError, CorreoDuplicadoError,
+    actualizarCliente, actualizarClienteParcial, ClienteNoEncontradoError, CorreoDuplicadoError,
     crearCliente, DatosClienteInvalidosError, eliminarCliente,
     obtenerClienteId, obtenerClientes,
 } from "../controllers/cliente.controller";
@@ -9,6 +9,16 @@ const clienteBodySchema = {
     type: "object",
     additionalProperties: false,
     required: ["nombre", "correo"],
+    properties: {
+        nombre: { type: "string", minLength: 1, maxLength: 120 },
+        correo: { type: "string", minLength: 3, maxLength: 254, format: "email" },
+    },
+} as const;
+
+const clientePatchBodySchema = {
+    type: "object",
+    additionalProperties: false,
+    minProperties: 1,
     properties: {
         nombre: { type: "string", minLength: 1, maxLength: 120 },
         correo: { type: "string", minLength: 3, maxLength: 254, format: "email" },
@@ -135,6 +145,34 @@ export const clienteRouter = async (app: FastifyInstance) => {
         const codigo = Number(request.params.codigo);
         if (!Number.isInteger(codigo) || codigo < 1) return reply.code(400).send({ mensaje: "Código inválido" });
         try { return await actualizarCliente(codigo, request.body); } catch (error) { return responderError(error, reply); }
+    });
+
+    app.patch<{ Params: { codigo: string } }>("/clientes/:codigo", {
+        schema: {
+            summary: "Actualizar parcialmente un cliente",
+            description: "Actualiza uno o ambos campos del cliente. Debe enviarse al menos nombre o correo.",
+            tags: clienteTag,
+            params: codigoParamsSchema,
+            body: clientePatchBodySchema,
+            response: {
+                200: { ...clienteResponseSchema, description: "Cliente actualizado" },
+                400: { ...errorResponseSchema, description: "Código o cuerpo inválido" },
+                404: { ...errorResponseSchema, description: "Cliente no encontrado" },
+                409: { ...errorResponseSchema, description: "El correo ya está registrado" },
+            },
+        },
+        preValidation: async (request, reply) => {
+            const body = request.body;
+            if (body && typeof body === "object" && !Array.isArray(body) &&
+                Object.keys(body).some((campo) => campo !== "nombre" && campo !== "correo")) {
+                return reply.code(400).send({ mensaje: "No se permiten propiedades adicionales" });
+            }
+        },
+    }, async (request, reply) => {
+        const codigo = Number(request.params.codigo);
+        if (!Number.isInteger(codigo) || codigo < 1) return reply.code(400).send({ mensaje: "Código inválido" });
+        try { return await actualizarClienteParcial(codigo, request.body); }
+        catch (error) { return responderError(error, reply); }
     });
 
     app.delete<{ Params: { codigo: string } }>("/clientes/:codigo", {
