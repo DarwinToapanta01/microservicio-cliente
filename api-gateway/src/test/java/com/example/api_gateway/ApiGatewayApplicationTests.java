@@ -2,8 +2,8 @@ package com.example.api_gateway;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
 import org.springframework.core.env.Environment;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -38,11 +38,11 @@ class ApiGatewayApplicationTests {
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody()
-                .jsonPath("$.urls[0].name").isEqualTo("Cliente")
+                .jsonPath("$.urls[0].name").isEqualTo("01 - Cliente")
                 .jsonPath("$.urls[0].url").isEqualTo("/docs/clientes-json")
-                .jsonPath("$.urls[1].name").isEqualTo("Producto")
+                .jsonPath("$.urls[1].name").isEqualTo("02 - Producto")
                 .jsonPath("$.urls[1].url").isEqualTo("/docs/productos-json")
-                .jsonPath("$.urls[2].name").isEqualTo("Factura")
+                .jsonPath("$.urls[2].name").isEqualTo("03 - Factura")
                 .jsonPath("$.urls[2].url").isEqualTo("/docs/facturas-json");
     }
 
