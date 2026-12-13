@@ -25,9 +25,6 @@ const clientePatchBodySchema = {
     },
 } as const;
 
-// Sequelize model instances serialize these declared attributes as plain JSON.
-// Additional properties stay allowed so the response serializer does not strip
-// valid model fields should the model gain attributes later.
 const clienteResponseSchema = {
     type: "object",
     additionalProperties: true,
