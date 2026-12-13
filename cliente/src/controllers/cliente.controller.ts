@@ -8,13 +8,23 @@ export class DatosClienteInvalidosError extends Error {}
 type ClienteInput = { nombre: string; correo: string };
 type ClientePatchInput = Partial<ClienteInput>;
 
+function correoValido(correo: string): boolean {
+    const normalizado = correo.trim();
+    if (/\s/.test(normalizado)) return false;
+    const arroba = normalizado.indexOf("@");
+    if (arroba <= 0 || arroba !== normalizado.lastIndexOf("@")) return false;
+    const dominio = normalizado.slice(arroba + 1);
+    const punto = dominio.indexOf(".");
+    return punto > 0 && punto < dominio.length - 1;
+}
+
 function validarCliente(data: unknown): asserts data is ClienteInput {
     if (!data || typeof data !== "object") {
         throw new DatosClienteInvalidosError("Se requiere nombre y correo");
     }
     const { nombre, correo } = data as Record<string, unknown>;
     if (typeof nombre !== "string" || !nombre.trim() ||
-        typeof correo !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) {
+        typeof correo !== "string" || !correoValido(correo)) {
         throw new DatosClienteInvalidosError("Nombre y correo válido son obligatorios");
     }
 }
@@ -40,7 +50,7 @@ function validarClienteParcial(data: unknown): asserts data is ClientePatchInput
         throw new DatosClienteInvalidosError("El nombre debe ser una cadena no vacía de hasta 120 caracteres");
     }
     if ("correo" in campos && (typeof campos.correo !== "string" ||
-        campos.correo.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(campos.correo.trim()))) {
+        campos.correo.length > 254 || !correoValido(campos.correo))) {
         throw new DatosClienteInvalidosError("El correo debe tener un formato válido");
     }
 }

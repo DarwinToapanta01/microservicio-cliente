@@ -20,4 +20,4 @@ const iniciar = async () => {
     }
 }
 
-iniciar();
+void iniciar();

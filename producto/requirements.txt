@@ -1,4 +1,4 @@
-fastapi
-uvicorn
-sqlalchemy
-python-dotenv
+fastapi==0.168.0
+uvicorn==0.56.0
+sqlalchemy==2.1.10
+python-dotenv==1.2.4
